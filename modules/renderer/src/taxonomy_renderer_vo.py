@@ -475,6 +475,7 @@ def resolve_layer_pixels(layer: SceneLayer) -> Image.Image:
 
 
 _DIGEST_ATTR = "_psd_tl_pixel_digest"
+_IMMUTABLE_DIGEST_ATTR = "_psd_tl_immutable_pixel_digest"
 # Bounded in-frame digest memo. An image is rebound ~46 times per frame and
 # hashing its pixels each time was 57% of render wall-clock, so the digest is
 # computed once and reused; entries are dropped at every frame boundary via
@@ -484,18 +485,17 @@ _DIGEST_ATTR = "_psd_tl_pixel_digest"
 _TRACKED_DIGEST_IMAGES: weakref.WeakValueDictionary = weakref.WeakValueDictionary()
 
 
-def _memoised_digest(image: Image.Image) -> str:
-    """Return the content digest of *image*, computing it at most once.
+def _memoised_digest(image: Image.Image, *, immutable: bool = False) -> str:
+    """Memoize a content digest according to the image's ownership.
 
     ``image.tobytes()`` plus a blake2b over it costs ~7.5 ms per 8MP image, and
     one image is rebound ~46 times across the frames sharing its layer state —
-    hashing on every bind made that 57% of render wall-clock. The digest is
-    stashed on the image object and in a weak dict of the live objects, so a
-    freed image contributes no lingering entry. ``invalidate_digest_cache``
-    drops the memo at the frame boundary; an in-place edit between frames is
-    therefore never served a stale-content key.
+    hashing on every bind made that 57% of render wall-clock. Owned immutable
+    images keep the digest for their lifetime. Mutable images are weakly
+    tracked and their memo is dropped at each frame boundary.
     """
-    cached = getattr(image, _DIGEST_ATTR, None)
+    attribute = _IMMUTABLE_DIGEST_ATTR if immutable else _DIGEST_ATTR
+    cached = getattr(image, attribute, None)
     if cached is not None:
         return cached
     digest = hashlib.blake2b(
@@ -504,15 +504,16 @@ def _memoised_digest(image: Image.Image) -> str:
         key=f"{image.mode}|{image.width}x{image.height}".encode(),
     ).hexdigest()
     try:
-        setattr(image, _DIGEST_ATTR, digest)
+        setattr(image, attribute, digest)
     except (AttributeError, TypeError):
         pass
-    _TRACKED_DIGEST_IMAGES[id(image)] = image
+    if not immutable:
+        _TRACKED_DIGEST_IMAGES[id(image)] = image
     return digest
 
 
 def invalidate_digest_cache() -> None:
-    """Drop every memoised pixel digest at a frame boundary.
+    """Drop every mutable image's memoised digest at a frame boundary.
 
     The compositor builds a fresh ``SceneLayer`` image set per frame; clearing
     the per-image digests there keeps the memo bounded to one frame and makes
@@ -546,7 +547,8 @@ def surface_cache_key(layer: SceneLayer) -> str | None:
     """
     inline = getattr(layer, "image_data", None)
     if isinstance(inline, Image.Image):
-        source = f"sha:{_memoised_digest(inline)}"
+        digest = _memoised_digest(inline, immutable=layer.image_data_immutable)
+        source = f"sha:{digest}"
     elif layer.texture_path:
         source = f"path:{layer.texture_path}"
     else:
