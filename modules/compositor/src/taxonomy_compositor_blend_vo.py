@@ -29,7 +29,7 @@ from PIL import Image
 # silently produce color_burn with a fallback branch, which defeats the
 # single-source-of-truth goal of this module.
 _VALID_MODES: frozenset[str] = frozenset(
-    ("multiply", "screen", "overlay", "color_burn")
+    ("multiply", "screen", "overlay", "color_burn", "linear_burn")
 )
 
 
@@ -116,6 +116,8 @@ class CompositorBlendHelper:
         eps = 1e-5
         if mode == "multiply":
             blended = base_rgb * ovl_rgb
+        elif mode == "linear_burn":
+            blended = np.maximum(base_rgb + ovl_rgb - 1.0, 0.0)
         elif mode == "screen":
             blended = 1.0 - (1.0 - base_rgb) * (1.0 - ovl_rgb)
         elif mode == "overlay":

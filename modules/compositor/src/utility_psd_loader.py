@@ -121,35 +121,20 @@ def _try_get_layer_image(layer: object) -> Image.Image | None:
 def write_fx_clip_sidecar(
     path: Path,
     clip_bbox: tuple[int, int, int, int],
-    layer_images: Mapping[str, tuple[tuple[int, int, int, int], object]],
+    layer_bbox: tuple[int, int, int, int],
 ) -> None:
-    """Rasterize the FX clip sidecar: 255 inside the base layer's content box, 0 outside.
-
-    The sidecar is sized to the union of every extracted layer's bounding
-    box — the same extent the renderer's texture cache and the mask
-    compositing path share — so the clip box and the layer rasters register
-    in one coordinate space. The base layer's box may sit partially outside
-    the union (an oversized background), in which case the intersection is
-    used: pixels nobody rasterizes are never composited, so clipping them
-    again would be a no-op.
-    """
-    lefts, tops, rights, bottoms = [], [], [], []
-    for record in layer_images.values():
-        bounds = record[0]
-        lefts.append(int(bounds[0]))
-        tops.append(int(bounds[1]))
-        rights.append(int(bounds[2]))
-        bottoms.append(int(bounds[3]))
-    union_left, union_top = min(lefts), min(tops)
-    union_right, union_bottom = max(rights), max(bottoms)
-    clip_left, clip_top, clip_right, clip_bottom = (int(value) for value in clip_bbox)
-    x0 = max(0, clip_left - union_left)
-    y0 = max(0, clip_top - union_top)
-    x1 = min(union_right - union_left, clip_right - union_left)
-    y1 = min(union_bottom - union_top, clip_bottom - union_top)
-    mask = Image.new("L", (union_right - union_left, union_bottom - union_top), 0)
+    """Write a base-box clip mask in the FX layer's local coordinates."""
+    left, top, right, bottom = layer_bbox
+    width, height = right - left, bottom - top
+    if width <= 0 or height <= 0:
+        raise ValueError("FX layer bounds must have positive dimensions")
+    x0 = max(0, clip_bbox[0] - left)
+    y0 = max(0, clip_bbox[1] - top)
+    x1 = min(width, clip_bbox[2] - left)
+    y1 = min(height, clip_bbox[3] - top)
+    mask = Image.new("L", (width, height), 0)
     if x1 > x0 and y1 > y0:
-        mask.paste(Image.new("L", (x1 - x0, y1 - y0), 255), (x0, y0))
+        mask.paste(255, (x0, y0, x1, y1))
     path.parent.mkdir(parents=True, exist_ok=True)
     mask.save(path)
 

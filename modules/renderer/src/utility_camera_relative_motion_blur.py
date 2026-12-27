@@ -1,6 +1,7 @@
 """Adaptive camera-relative temporal supersampling in linear light."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 
 import numpy as np
 
@@ -94,19 +95,12 @@ def interpolate_scene_frame(
             else end_layer.opacity
         )
         layers.append(
-            SceneLayer(
-                layer_id=end_layer.layer_id,
-                name=end_layer.name,
-                kind=end_layer.kind,
-                texture_path=end_layer.texture_path,
+            replace(
+                end_layer,
                 transform=_transform(
                     start_layer.transform, end_layer.transform, clamped
                 ),
                 opacity=opacity,
-                blend_mode=end_layer.blend_mode,
-                mask_texture_path=end_layer.mask_texture_path,
-                visible=end_layer.visible,
-                image_data=end_layer.image_data,
             )
         )
     return SceneFrame(

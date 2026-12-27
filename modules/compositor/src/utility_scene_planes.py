@@ -48,6 +48,7 @@ def build_workspace_background_plane(
         kind=SceneLayerKind.CANVAS,
         texture_path=str(texture_path),
         image_data=image,
+        image_data_immutable=True,
         transform=SceneTransform(
             position=Vector3(0.0, 0.0, -200.0), scale=Scale3(1.0, 1.0, 1.0)
         ),
@@ -71,6 +72,7 @@ def build_document_canvas_plane(
         kind=SceneLayerKind.CANVAS,
         texture_path=str(texture_path),
         image_data=image,
+        image_data_immutable=True,
         transform=SceneTransform(
             position=Vector3(0.0, 0.0, -100.0),
             scale=Scale3(canvas_scale, canvas_scale, 1.0),

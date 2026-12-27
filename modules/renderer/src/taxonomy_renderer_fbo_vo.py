@@ -342,6 +342,11 @@ void main() {
 """
 
 
+LINEAR_BURN_FRAGMENT_SHADER = MULTIPLY_FRAGMENT_SHADER.replace(
+    "vec3 blended = b * l;", "vec3 blended = max(b + l - 1.0, vec3(0.0));"
+)
+
+
 class RendererFboHelper:
     """Namespace class holding the stateless FBO accumulation GL helpers."""
 

@@ -7,14 +7,23 @@ texture path exactly like ``resolve_layer_pixels`` does, and opacity and the
 mask path join because both are baked into the resolved pixels.
 """
 
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import Mock
 
+import pytest
 from PIL import Image
 
 from modules.compositor.src.taxonomy_compositor_scene_vo import (
+    CameraState,
+    SceneFrame,
     SceneLayer,
     SceneLayerKind,
     SceneTransform,
+)
+from modules.compositor.src.utility_scene_planes import (
+    build_document_canvas_plane,
+    build_workspace_background_plane,
 )
 from modules.renderer.src.capabilities_surface_manager import (
     CapabilitiesSurfaceManager,
@@ -22,6 +31,9 @@ from modules.renderer.src.capabilities_surface_manager import (
 from modules.renderer.src.taxonomy_renderer_vo import (
     invalidate_digest_cache,
     surface_cache_key,
+)
+from modules.renderer.src.utility_camera_relative_motion_blur import (
+    interpolate_scene_frame,
 )
 
 
@@ -85,6 +97,33 @@ def test_digest_is_memoised_within_a_frame() -> None:
 
     assert first is not None and second is not None
     assert first == second
+
+
+def test_owned_canvas_pixels_keep_their_content_digest_across_shutter_frames(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    size = (16, 16)
+    planes = (
+        build_workspace_background_plane(tmp_path, size),
+        build_document_canvas_plane(tmp_path, size, canvas_scale=1.0),
+    )
+    start = SceneFrame(planes, CameraState(), size, frame_index=0)
+    end = replace(start, frame_index=1)
+    interpolated = interpolate_scene_frame(start, end, 0.5)
+
+    for plane, shutter_plane in zip(planes, interpolated.layers, strict=True):
+        image = plane.image_data
+        assert isinstance(image, Image.Image)
+        expected = surface_cache_key(
+            replace(plane, image_data=image.copy(), image_data_immutable=False)
+        )
+        read_pixels = Mock(wraps=image.tobytes)
+        monkeypatch.setattr(image, "tobytes", read_pixels)
+
+        assert surface_cache_key(plane) == expected
+        invalidate_digest_cache()
+        assert surface_cache_key(shutter_plane) == expected
+        read_pixels.assert_called_once_with()
 
 
 def test_same_bytes_different_shape_yields_different_keys() -> None:
