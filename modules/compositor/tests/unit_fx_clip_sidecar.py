@@ -25,7 +25,7 @@ def test_sidecar_is_binary_box_sized_to_union(tmp_path: Path) -> None:
         "layer_fx1": ((0, 0, 60, 50), None),
     }
     path = tmp_path / "fx-clip-layer_base.png"
-    write_fx_clip_sidecar(path, (10, 10, 50, 40), layer_images)
+    write_fx_clip_sidecar(path, (10, 10, 50, 40), layer_images["layer_fx1"][0])
 
     mask = Image.open(path).convert("L")
     # Union of (10,10,50,40) and (0,0,60,50) is (0,0,60,50).
@@ -69,9 +69,9 @@ def test_fx_layers_get_the_sidecar_and_non_fx_do_not(tmp_path: Path) -> None:
         layer_images, manifest_layers, tmp_path
     )
     by_id = {layer["id"]: layer for layer in manifest_layers}
-    marker = "fx-clip-layer_base.png"
+    marker = "fx-clip-layer_fx1.png"
     assert by_id["layer_fx1"]["mask_texture_path"] == marker
-    assert by_id["layer_fx2"]["mask_texture_path"] == marker
+    assert by_id["layer_fx2"]["mask_texture_path"] == "fx-clip-layer_fx2.png"
     assert "mask_texture_path" not in by_id["layer_elem"]
     assert by_id["layer_base"].get("mask_texture_path") is None
     assert (tmp_path / marker).is_file()
@@ -110,3 +110,20 @@ def test_hidden_base_layer_gets_no_clip(tmp_path: Path) -> None:
         layer_images, manifest_layers, tmp_path
     )
     assert manifest_layers[1].get("mask_texture_path") is None
+
+
+def test_fx_mask_is_aligned_to_its_own_bounds(tmp_path: Path) -> None:
+    layers = [
+        {"id": "base", "name": "hoodie", "animation_type": "none"},
+        {"id": "fx", "name": "[FX]", "animation_type": "none"},
+        {"id": "art", "name": "art", "animation_type": "brush"},
+    ]
+    images = {
+        "base": ((20, 20, 80, 90), None),
+        "fx": ((20, 20, 80, 90), None),
+        "art": ((0, 30, 100, 80), None),
+    }
+    CapabilitiesCompositorSceneAssembly._write_fx_clip_sidecars(images, layers, tmp_path)
+    with Image.open(tmp_path / layers[1]["mask_texture_path"]) as mask:
+        assert mask.size == (60, 70)
+        assert mask.getextrema() == (255, 255)

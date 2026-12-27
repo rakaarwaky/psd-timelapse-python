@@ -108,6 +108,7 @@ from modules.renderer.src.taxonomy_renderer_blend_vo import (
 )
 from modules.renderer.src.taxonomy_renderer_fbo_vo import (
     COLOR_BURN_FRAGMENT_SHADER,
+    LINEAR_BURN_FRAGMENT_SHADER,
     MULTIPLY_FRAGMENT_SHADER,
     OVERLAY_FRAGMENT_SHADER,
     SCREEN_FRAGMENT_SHADER,
@@ -243,6 +244,9 @@ class RendererFboAccumHelper:
             RendererFboAccumHelper._delete_gl_resource(state["overlay_blend_program"], glDeleteProgram)
         if state["color_burn_blend_program"]:
             RendererFboAccumHelper._delete_gl_resource(state["color_burn_blend_program"], glDeleteProgram)
+        if state.get("linear_burn_blend_program"):
+            RendererFboAccumHelper._delete_gl_resource(state["linear_burn_blend_program"], glDeleteProgram)
+            state["linear_burn_blend_program"] = 0
         delete_blend_fbo(state["blend_base_fbo"], state["blend_base_tex"])
         state["fbo_ids"] = []
         state["tex_ids"] = []
@@ -272,6 +276,10 @@ class RendererFboAccumHelper:
         if state["color_burn_blend_program"] == 0:
             state["color_burn_blend_program"] = compile_blend_shader(
                 COLOR_BURN_FRAGMENT_SHADER
+            )
+        if state.get("linear_burn_blend_program", 0) == 0:
+            state["linear_burn_blend_program"] = compile_blend_shader(
+                LINEAR_BURN_FRAGMENT_SHADER
             )
         if state.get("multiply_blend_program", 0) == 0:
             state["multiply_blend_program"] = compile_blend_shader(
@@ -331,6 +339,7 @@ class RendererFboAccumHelper:
                 _BLEND_PROG_MAP = {
                     "overlay": "overlay_blend_program",
                     "color_burn": "color_burn_blend_program",
+                    "linear_burn": "linear_burn_blend_program",
                     "multiply": "multiply_blend_program",
                     "screen": "screen_blend_program",
                 }

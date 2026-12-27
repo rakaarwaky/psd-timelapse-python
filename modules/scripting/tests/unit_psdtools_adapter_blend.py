@@ -38,6 +38,7 @@ class TestBlendModeKeyMapping(unittest.TestCase):
             "norm": "normal",
             "mul ": "multiply",  # NOTE: 4-byte key has a trailing space
             "idiv": "color_burn",
+            "lbrn": "linear_burn",
             "scrn": "screen",
             "over": "overlay",
         }

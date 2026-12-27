@@ -218,7 +218,7 @@ class CapabilitiesCompositorSceneAssembly(ICompositorSceneAssemblyProtocol):
         manifest_layers: Sequence[Mapping[str, object]],
         texture_dir: Path,
     ) -> None:
-        """Write the FX clip sidecar and tag every [FX] layer with it.
+        """Write a local-coordinate clip sidecar for each [FX] layer.
 
         The clip rect is the static base layer's (lowest z, animation_type
         'none') content box in document coordinates: FX layers may spill
@@ -247,40 +247,28 @@ class CapabilitiesCompositorSceneAssembly(ICompositorSceneAssemblyProtocol):
         left, top, right, bottom = (int(value) for value in base_bounds)
         if right - left <= 0 or bottom - top <= 0:
             return
-        marker = f"fx-clip-{base_id}.png"
-        write_fx_clip_sidecar(
-            texture_dir / marker,
-            (left, top, right, bottom),
-            layer_images,
-        )
-        tagged = False
-        # Build a new manifest list rather than mutating the caller's dicts
-        # in place; the sidecar marker must not leak into CompositedSceneVO.
+        # Each mask must use its own FX image's coordinate system. A mask
+        # covering the union of all layer bounds is resized by the renderer,
+        # which shifts and shrinks the clip whenever those bounds differ.
         new_manifest_layers: list[dict[str, object]] = []
         for layer in manifest_layers:
-            if not is_fx_layer(str(layer.get("name", ""))) or layer.get(
-                "mask_texture_path"
-            ):
-                # A PSD-owned mask already gates this layer's pixels; the
-                # clip must not replace it, it must intersect with it.
-                # Intersecting in one decode is not available, so the PSD
-                # mask wins and the layer keeps its unclipped pixels.
-                new_manifest_layers.append(dict(layer))
-                continue
             layer_copy = dict(layer)
-            layer_copy["mask_texture_path"] = marker
+            layer_id = str(layer.get("id", ""))
+            record = layer_images.get(layer_id)
+            if (
+                is_fx_layer(str(layer.get("name", "")))
+                and not layer.get("mask_texture_path")
+                and record is not None
+            ):
+                fx_bounds = tuple(int(value) for value in record[0])
+                if fx_bounds[2] > fx_bounds[0] and fx_bounds[3] > fx_bounds[1]:
+                    marker = f"fx-clip-{layer_id}.png"
+                    write_fx_clip_sidecar(texture_dir / marker, base_bounds, fx_bounds)
+                    layer_copy["mask_texture_path"] = marker
             new_manifest_layers.append(layer_copy)
-            tagged = True
-        # Replace the contents of the caller's list with the tagged copy.
-        # This keeps the reference used by the scene-assembly path intact
-        # while avoiding a new list leaking past _write_fx_clip_sidecars.
-        if manifest_layers.__class__ is list:
-            manifest_layers.clear()
-            manifest_layers.extend(new_manifest_layers)
-        if not tagged:
-            # No consumer for the sidecar: do not leave a dangling file in
-            # the texture dir (a dangling marker degrades to "no mask").
-            (texture_dir / marker).unlink(missing_ok=True)
+        if isinstance(manifest_layers, list):
+            manifest_layers[:] = new_manifest_layers
+
 
 
 __all__ = ["CapabilitiesCompositorSceneAssembly"]

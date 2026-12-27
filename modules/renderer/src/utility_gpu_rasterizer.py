@@ -37,6 +37,7 @@ from modules.renderer.src.taxonomy_renderer_egl_vo import (
 )
 from modules.renderer.src.taxonomy_renderer_fbo_vo import (
     COLOR_BURN_FRAGMENT_SHADER,
+    LINEAR_BURN_FRAGMENT_SHADER,
     MULTIPLY_FRAGMENT_SHADER,
     OVERLAY_FRAGMENT_SHADER,
     SCREEN_FRAGMENT_SHADER,
@@ -241,6 +242,7 @@ def _ensure_blend_fbo(width: int, height: int) -> None:
     _BLEND_FBO["fbo"], _BLEND_FBO["tex"] = create_blend_fbo(width, height)
     _BLEND_FBO["overlay_prog"] = compile_blend_shader(OVERLAY_FRAGMENT_SHADER)
     _BLEND_FBO["color_burn_prog"] = compile_blend_shader(COLOR_BURN_FRAGMENT_SHADER)
+    _BLEND_FBO["linear_burn_prog"] = compile_blend_shader(LINEAR_BURN_FRAGMENT_SHADER)
     _BLEND_FBO["multiply_prog"] = compile_blend_shader(MULTIPLY_FRAGMENT_SHADER)
     _BLEND_FBO["screen_prog"] = compile_blend_shader(SCREEN_FRAGMENT_SHADER)
 
@@ -250,7 +252,7 @@ def _release_blend_fbo() -> None:
     if not _BLEND_FBO.get("fbo"):
         return
     delete_blend_fbo(_BLEND_FBO["fbo"], _BLEND_FBO["tex"])
-    for key in ("overlay_prog", "color_burn_prog", "multiply_prog", "screen_prog"):
+    for key in ("overlay_prog", "color_burn_prog", "linear_burn_prog", "multiply_prog", "screen_prog"):
         prog = _BLEND_FBO.get(key)
         if prog:
             _delete_gl_resource(prog, glDeleteProgram)

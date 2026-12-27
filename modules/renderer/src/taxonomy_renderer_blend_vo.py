@@ -405,7 +405,7 @@ class RendererBlendHelper:
     # route them through ``_set_layer_blend_state``. This helper remains the
     # software fallback for callers that explicitly request CPU blending.
     _CPU_FALLBACK_MODES: Final[frozenset[str]] = frozenset(
-        {"overlay", "color_burn", "multiply", "screen"}
+        {"overlay", "color_burn", "multiply", "screen", "linear_burn"}
     )
 
 

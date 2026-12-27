@@ -12,6 +12,16 @@ fi
 args=(run --rm --userns=keep-id --security-opt=no-new-privileges
   --volume "$PWD:/workspace:Z" --workdir /workspace
   --env HOME=/workspace/.psd-timelapse-container)
+for arg in "$@"; do
+  if [[ "$arg" == --gpu ]]; then
+    if [[ ! -d /dev/dri ]]; then
+      printf 'GPU devices in /dev/dri are unavailable.\n' >&2
+      exit 1
+    fi
+    args+=(--device /dev/dri --group-add keep-groups)
+    break
+  fi
+done
 if [[ -t 0 ]]; then args+=(-i); fi
 if [[ -t 0 && -t 1 ]]; then args+=(-t); fi
 exec podman "${podman_storage[@]}" "${args[@]}" "${PSD_TIMELAPSE_IMAGE:-localhost/psd-timelapse:latest}" "$@"
