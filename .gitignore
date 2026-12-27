@@ -1,0 +1,99 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.eggs/
+*.egg
+dist/
+build/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environment
+venv/
+.venv
+.venv/
+.env/
+ENV/
+
+# Node
+node_modules/
+# Bare and nested variants (some tooling creates symlinks without a slash).
+packages/node_modules
+packages/node_modules/
+
+# IDE
+# Ignore editor state, but track the mypy wiring so the editor matches CI.
+.vscode/*
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+[0-9]*-*
+
+# Logs
+logs/
+*.log
+
+# ai
+.qwen/
+.kilo/
+.mimocode/
+
+# Storage/artifacts
+storage/
+artifacts/
+uploads/
+media/
+extracted_layers/   
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+
+# Large binary files
+*.psd
+!fixtures/*.psd
+*.mp4
+!fixtures/*.mp4
+!result/*.mp4
+
+# Output lives under $XDG_DATA_HOME/psd-timelapse/ (per-PSD run dirs);
+# manifest/ entries below are for local dev leftovers only
+manifest/
+
+.qwen-web/
+# Agent workspaces, scratch, and generated tool state
+.agents/
+
+graphify-out/
+# Local caches & Workspaces
+.repowise/
+!.repowise/bot.yaml
+.work/
+.psdtimelapse/
+.claude/
+.codacy/tools-configs/
+.codacy/generated/
+.codacy/logs/
+.codacy/*.json
+.codacy/cli.sh
+.commandcode/
+# Git worktrees
+worktrees/
+.worktrees/
+.fuse_hidden*
+# pytest-cov artifact
+.coverage
+
+# execute-plan skill scratch artifacts (should live under ~/.agents/develop/, never in repo)
+exec-plan-*.json
+exec-summary-*.md
+exec-review-*.md
+.qwen-web-arwaky/
+output/
+.cache/
