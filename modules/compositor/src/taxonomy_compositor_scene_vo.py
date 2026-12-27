@@ -68,7 +68,11 @@ class SceneLayerKind(StrEnum):
 
 @dataclass(frozen=True)
 class SceneLayer:
-    """Independent textured plane in the compositing scene."""
+    """Independent textured plane in the compositing scene.
+
+    Producers may mark owned image data as immutable when its pixels stay
+    fixed for the buffer's lifetime.
+    """
 
     layer_id: str
     name: str
@@ -80,6 +84,7 @@ class SceneLayer:
     mask_texture_path: str | None = None
     visible: bool = True
     image_data: object | None = None
+    image_data_immutable: bool = False
 
     def __post_init__(self) -> None:
         if not self.layer_id.strip():

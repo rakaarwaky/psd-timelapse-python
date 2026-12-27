@@ -34,6 +34,7 @@ from modules.renderer.src.taxonomy_renderer_fbo_vo import (
 _BLEND_PROG_KEYS: dict[str, str] = {
     "overlay": "overlay_prog",
     "color_burn": "color_burn_prog",
+    "linear_burn": "linear_burn_prog",
     "multiply": "multiply_prog",
     "screen": "screen_prog",
 }

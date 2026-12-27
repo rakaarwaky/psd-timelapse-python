@@ -50,6 +50,7 @@ _BLEND_KEY_TO_SHARED: dict[str, str] = {
     "norm": "normal",
     "mul ": "multiply",
     "idiv": "color_burn",
+    "lbrn": "linear_burn",
     "scrn": "screen",
     "over": "overlay",
 }

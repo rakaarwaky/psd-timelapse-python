@@ -123,7 +123,7 @@ def test_ensure_blend_fbo_caches_fbo_and_shaders(
     g_raster._BLEND_FBO.clear()
     g_raster._ensure_blend_fbo(4, 4)
     assert create_calls == [(4, 4)]
-    assert len(compile_calls) == 4
+    assert len(compile_calls) == 5
     assert g_raster._BLEND_FBO["fbo"] == 42
     assert g_raster._BLEND_FBO["tex"] == 0x10
 

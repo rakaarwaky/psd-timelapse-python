@@ -1,0 +1,9 @@
+**
+!pyproject.toml
+!uv.lock
+!modules/
+!modules/**
+!assets/
+!assets/**
+**/__pycache__/
+**/*.pyc

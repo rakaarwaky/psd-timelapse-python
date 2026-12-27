@@ -227,3 +227,11 @@ def test_size_mismatch_raises() -> None:
     big = Image.new("RGBA", (4, 1), (100, 80, 200, 255))
     with pytest.raises(ValueError, match="!="):
         blend_nonnormal(base, big, "multiply")  # type: ignore[arg-type]
+
+
+def test_linear_burn_preserves_white_and_darkens_gray_at_partial_opacity() -> None:
+    base = _img([(120, 150, 200, 255), (120, 150, 200, 255)])
+    source = _img([(255, 255, 255, 107), (213, 213, 213, 107)])
+    result = _px(blend_nonnormal(base, source, "linear_burn"))
+    assert result[0] == (120, 150, 200, 255)
+    assert all(abs(a - b) <= 1 for a, b in zip(result[1], (102, 132, 182, 255)))
