@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -252,9 +253,9 @@ class RenderRequestVO:
             "black",
             "white",
             "gray",
-        }:
+        } and not re.fullmatch(r"#[0-9a-fA-F]{6}", self.background):
             raise ValueError(
-                f"Unknown background {self.background!r}; expected black, white, or gray"
+                f"Unknown background {self.background!r}; expected black, white, gray, or #RRGGBB"
             )
 
 

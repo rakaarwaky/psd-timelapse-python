@@ -47,6 +47,14 @@ For the original host installation, use `./scripts/install.sh --local --help`.
 | 2    | Run tests               | `uv run pytest modules/` (Python) and `npm test -- --run` (Web UI)                                |
 | 3    | Lint                    | `uv run ruff check modules/` and `lint-arwaky-cli scan packages/ modules/`                        |
 
+To set a custom background color, pass a six-digit hex value in quotes:
+
+```bash
+psd render -i artwork.psd --background '#800020' --wait
+```
+
+The `--black`, `--white`, and `--gray` presets remain available.
+
 ## Reference
 
 | Artifact        | Purpose                                  | Link                            |

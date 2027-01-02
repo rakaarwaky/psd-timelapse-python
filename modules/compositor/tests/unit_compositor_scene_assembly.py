@@ -253,6 +253,7 @@ def test_assemble_scene_rejects_an_empty_timeline(tmp_path: Path) -> None:
         ("black", (0, 0, 0, 255)),
         ("white", (255, 255, 255, 255)),
         ("gray", (38, 38, 38, 255)),
+        ("#800020", (128, 0, 32, 255)),
     ],
 )
 def test_assemble_scene_workspace_background_color(

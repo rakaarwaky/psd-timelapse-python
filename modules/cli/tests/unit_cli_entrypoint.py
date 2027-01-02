@@ -365,15 +365,16 @@ def test_render_start_accepts_png_flag(tmp_path: Path, monkeypatch) -> None:
 
 
 @pytest.mark.parametrize(
-    ("flag", "expected"),
+    ("flags", "expected"),
     [
-        ("--black", "black"),
-        ("--white", "white"),
-        ("--gray", "gray"),
+        (["--black"], "black"),
+        (["--white"], "white"),
+        (["--gray"], "gray"),
+        (["--background", "#800020"], "#800020"),
     ],
 )
 def test_render_start_accepts_background_flags(
-    tmp_path: Path, monkeypatch, flag: str, expected: str
+    tmp_path: Path, monkeypatch, flags: list[str], expected: str
 ) -> None:
     """--black, --white, and --gray forward background to SystemCommand.run_start."""
     calls: list[dict[str, object]] = []
@@ -409,7 +410,7 @@ def test_render_start_accepts_background_flags(
     )
     psd = tmp_path / "fixture.psd"
     psd.write_bytes(b"")
-    assert entrypoint.main(["render", "-i", str(psd), flag]) == 0
+    assert entrypoint.main(["render", "-i", str(psd), *flags]) == 0
     assert calls[0]["background"] == expected
 
 
@@ -422,3 +423,17 @@ def test_render_start_rejects_conflicting_background_flags(
     psd.write_bytes(b"")
     assert entrypoint.main(["render", "-i", str(psd), "--black", "--white"]) == 2
     assert "--black" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("flags", [
+    ["--background"], ["--background", "#123"],
+    ["--background", "#zzzzzz"], ["--background", "#800020", "--white"],
+    ["--black", "--background", "#800020"],
+])
+def test_render_rejects_invalid_or_conflicting_hex_background(
+    tmp_path: Path, capsys, flags: list[str]
+) -> None:
+    psd = tmp_path / "fixture.psd"
+    psd.write_bytes(b"")
+    assert entrypoint.main(["render", "-i", str(psd), *flags]) == 2
+    assert "--background" in capsys.readouterr().out

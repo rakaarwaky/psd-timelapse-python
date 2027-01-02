@@ -1,5 +1,6 @@
 """Stateless construction of static workspace background and document canvas planes."""
 
+import re
 from pathlib import Path
 
 from PIL import Image
@@ -21,14 +22,16 @@ from modules.compositor.src.taxonomy_compositor_scene_vo import (
 def resolve_background_color(
     background: str | None = None,
 ) -> tuple[int, int, int, int]:
-    """Resolve a named background preset to its RGBA fill color."""
+    """Resolve a named preset or hex background to its RGBA fill color."""
     if background is None:
         return PANEL_COLOR
     normalized = background.strip().lower()
+    if re.fullmatch(r"#[0-9a-f]{6}", normalized):
+        return (*bytes.fromhex(normalized[1:]), 255)
     if normalized not in BACKGROUND_COLORS:
         raise ValueError(
             f"Unknown background color {background!r}; expected one of "
-            f"{', '.join(sorted(BACKGROUND_COLORS))}"
+            f"{', '.join(sorted(BACKGROUND_COLORS))}, or #RRGGBB"
         )
     return BACKGROUND_COLORS[normalized]
 

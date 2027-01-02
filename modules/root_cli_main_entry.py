@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import signal as _signal
 import sys
 from collections.abc import Callable, Sequence
@@ -116,7 +117,7 @@ def _install_signal_handlers() -> None:
 USAGE = """Usage: psd-timelapse <command> [args] [--flags]
 
 Commands:
-  render -i <input.psd> [-o <output.mp4>] [--cpu|--gpu] [--black|--white|--gray] [--wait] [--png]
+  render -i <input.psd> [-o <output.mp4>] [--cpu|--gpu] [--black|--white|--gray|--background <#RRGGBB>] [--wait] [--png]
                                            Start a PSD render; returns the job ID
                                            immediately. If a render is active the
                                            new request is queued. Use --wait to
@@ -141,6 +142,7 @@ Flags:
   --black                                Black workspace background (default)
   --white                                White workspace background
   --gray                                 Gray workspace background
+  --background <#RRGGBB>                 Custom workspace background (quote the hex value)
   -f, --frame <int>                      Target frame index for debug frame render
       --config <path>                    JSON render configuration (default: auto-discover)
       --contact-sheet                    Generate contact sheet for debug frames
@@ -260,27 +262,38 @@ def _render_start(args: list[str]) -> int:
         elif arg in {"--black", "--white", "--gray"}:
             if background is not None:
                 raise CliUsageError(
-                    "Cannot specify more than one of --black, --white, --gray"
+                    "Cannot specify more than one of --black, --white, --gray, --background"
                 )
             background = arg.lstrip("-").lower()
             idx += 1
+        elif arg == "--background":
+            if background is not None:
+                raise CliUsageError(
+                    "Cannot specify more than one of --black, --white, --gray, --background"
+                )
+            if idx + 1 >= len(args) or not re.fullmatch(
+                r"#[0-9a-fA-F]{6}", args[idx + 1]
+            ):
+                raise CliUsageError("--background requires a hex color in #RRGGBB format")
+            background = args[idx + 1]
+            idx += 2
         elif arg.startswith("-"):
             raise CliUsageError(
                 f"Unknown flag: {arg}. "
-                "Usage: render -i <input.psd> [-o <output.mp4>] [--cpu|--gpu] [--black|--white|--gray] [--wait] [--png]"
+                "Usage: render -i <input.psd> [-o <output.mp4>] [--cpu|--gpu] [--black|--white|--gray|--background <#RRGGBB>] [--wait] [--png]"
             )
         else:
             if input_path is None:
                 input_path = arg
             else:
                 raise CliUsageError(
-                    f"Extra positional: {arg}. Usage: render -i <input.psd> [-o <output.mp4>] [--cpu|--gpu] [--black|--white|--gray]"
+                    f"Extra positional: {arg}. Usage: render -i <input.psd> [-o <output.mp4>] [--cpu|--gpu] [--black|--white|--gray|--background <#RRGGBB>]"
                 )
             idx += 1
 
     if input_path is None:
         raise CliUsageError(
-            "Usage: render -i <input.psd> [-o <output.mp4>] [--cpu|--gpu] [--black|--white|--gray] [--wait] [--png]"
+            "Usage: render -i <input.psd> [-o <output.mp4>] [--cpu|--gpu] [--black|--white|--gray|--background <#RRGGBB>] [--wait] [--png]"
         )
 
     validated_input = _require_file(input_path)

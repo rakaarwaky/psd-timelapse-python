@@ -190,3 +190,19 @@ def test_cleanup_png_sequence_removes_frames_directory(
     workspace.cleanup(paths)
 
     assert not frames.exists()
+
+
+@pytest.mark.parametrize("background", ["#800020", "#aBcDeF"])
+def test_render_request_accepts_hex_background(background: str) -> None:
+    request = RenderRequestVO(
+        input_path=PsdFilePathVO(value="art/example.psd"), background=background
+    )
+    assert request.background == background
+
+
+@pytest.mark.parametrize("background", ["#123", "#xyzxyz", "800020"])
+def test_render_request_rejects_invalid_background(background: str) -> None:
+    with pytest.raises(ValueError, match="Unknown background"):
+        RenderRequestVO(
+            input_path=PsdFilePathVO(value="art/example.psd"), background=background
+        )
